@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tokenjam-fleet"
+version = "0.1.0"
+description = "Runnable example agents that stream gen_ai.* OpenTelemetry to TokenJam Cloud."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Metabuilder Labs" }]
+keywords = ["tokenjam", "opentelemetry", "openllmetry", "llm", "observability", "agents"]
+
+dependencies = [
+    "traceloop-sdk>=0.40,<0.63",
+    "anthropic>=0.40",
+    "openai>=1.60",
+    "openai-agents>=0.1",
+    "python-dotenv>=1.0",
+]
+
+[project.urls]
+"TokenJam (OSS)" = "https://github.com/Metabuilder-Labs/tokenjam"
+"Source" = "https://github.com/Metabuilder-Labs/tokenjam-fleet"
+
+[tool.hatch.build.targets.wheel]
+packages = ["tokenjam_fleet"]

@@ -1,0 +1,7 @@
+# Runtime deps for the tokenjam-fleet example agents.
+# (Also declared in pyproject.toml — this file is here for `pip install -r`.)
+traceloop-sdk>=0.40,<0.63
+anthropic>=0.40
+openai>=1.60
+openai-agents>=0.1
+python-dotenv>=1.0
