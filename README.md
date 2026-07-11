@@ -1,8 +1,9 @@
 # tokenjam-fleet
 
 A small fleet of **runnable example agents** that stream `gen_ai.*` OpenTelemetry
-to [TokenJam Cloud](https://github.com/Metabuilder-Labs/tokenjam). Point Cloud at
-this fleet and you'll see per-department and per-provider spend — and each agent
+to **TokenJam Cloud** (the hosted cost dashboard; the open-source tool is
+[TokenJam](https://github.com/Metabuilder-Labs/tokenjam)). Point Cloud at this
+fleet and you'll see per-department and per-provider spend — and each agent
 deliberately trips a different TokenJam analyzer.
 
 This is **illustrative example code** built against a made-up company, *Acme
