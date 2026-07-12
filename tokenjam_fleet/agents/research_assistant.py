@@ -1,13 +1,12 @@
-"""research_assistant — Research dept — trips DOWNSIZE.
+"""research_assistant — Research dept — exercises a DOWNSIZE pattern.
 
 Multi-step tool-calling agent built on the OpenAI Agents SDK with a trivial
 local "search" tool over a tiny fake knowledge base. It deliberately runs on an
-oversized frontier model for what is a tiny, structured task — so TokenJam's
-``downsize`` analyzer flags it as a candidate for a cheaper model.
+oversized frontier model for what is a tiny, structured task — so a cost tool
+flags it as a candidate for a cheaper model.
 
-Honesty note: ``downsize`` surfaces *structural* candidates only. TokenJam never
-claims a cheaper model "would have worked" — it's an estimate to review, not a
-guaranteed saving.
+Honesty note: this is a *structural* candidate only — an estimate to review,
+never a claim that a cheaper model "would have worked".
 
 Run:  python -m tokenjam_fleet.agents.research_assistant
 """

@@ -1,13 +1,13 @@
-"""ticket_classifier — Support dept — trips SCRIPT.
+"""ticket_classifier — Support dept — exercises a SCRIPT pattern.
 
 Classifies a batch of support tickets into a fixed set of categories. Every call
 has the SAME shape: one tool (``classify_ticket``) with the same argument schema,
 invoked once per ticket. That repeated ``(tool, arg-shape)`` signature is exactly
-what TokenJam's ``script`` analyzer clusters on — it flags the loop as a
-deterministic-script candidate (you may not need an LLM call per ticket at all).
+the kind of shape a cost tool clusters on — a deterministic-script candidate (you
+may not need an LLM call per ticket at all).
 
-Honesty note: ``script`` reports a *structural shape match* — "review before
-replacing with a script", never an automatic rewrite.
+Honesty note: it's a *structural shape match* — "review before replacing with a
+script", never an automatic rewrite.
 
 Run:  python -m tokenjam_fleet.agents.ticket_classifier
 """

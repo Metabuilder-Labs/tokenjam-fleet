@@ -1,49 +1,52 @@
-"""One-call OpenTelemetry bootstrap that streams an agent's gen_ai.* spans to
-TokenJam Cloud. THIS IS THE ONBOARDING SNIPPET — the same few lines a customer
-drops into their own agent. It installs OpenLLMetry (Traceloop), which patches
-the Anthropic / OpenAI SDKs to emit OTel GenAI-semconv spans, and points the
-OTLP exporter at TokenJam Cloud with the two-header ingest auth.
+"""One-call OpenTelemetry setup for an example agent.
 
-TokenJam Cloud ingests OTel at ``<endpoint>/v1/traces`` (stock OTLP/HTTP path,
-un-prefixed). Auth is the two headers ``X-TokenJam-Org`` and
-``Authorization: Bearer <ingest key>``. Department is NOT sent — each agent
-lands in Cloud under its ``service.name`` and is assigned to a department in the
-Cloud UI's Unassigned queue.
+Installs OpenLLMetry (Traceloop), which patches the Anthropic / OpenAI SDKs to
+emit OTel GenAI-semconv (``gen_ai.*``) spans, and exports them over OTLP to
+whatever backend you configure. The destination is the standard OTLP exporter
+environment:
 
-No Traceloop SaaS API key is needed: overriding the endpoint routes OTLP to
-TokenJam Cloud rather than Traceloop's own backend.
+  - ``OTEL_EXPORTER_OTLP_ENDPOINT`` — your OTLP/HTTP endpoint (spans are POSTed
+    to ``<endpoint>/v1/traces``).
+  - ``OTEL_EXPORTER_OTLP_HEADERS`` — header auth, if your backend needs it, as
+    comma-separated ``key=value`` pairs.
+
+Any OTLP-compatible backend works; ``.env.example`` includes one worked
+configuration. ``agent_name`` becomes the OTel ``service.name`` — the agent's
+identity in your backend.
+
+No Traceloop SaaS key is needed: overriding the endpoint routes OTLP to your own
+backend rather than Traceloop's.
 """
 import os
 
 from traceloop.sdk import Traceloop
 
 
+def _parse_otlp_headers(raw: str | None) -> dict[str, str] | None:
+    """Parse ``OTEL_EXPORTER_OTLP_HEADERS`` (comma-separated ``key=value``)."""
+    headers: dict[str, str] = {}
+    for pair in (raw or "").split(","):
+        if "=" in pair:
+            key, value = pair.split("=", 1)
+            headers[key.strip()] = value.strip()
+    return headers or None
+
+
 def init_telemetry(agent_name: str) -> None:
-    """Initialise telemetry for a single agent.
+    """Initialise telemetry for a single agent, exporting to your OTLP backend.
 
-    Reads config from the environment:
-      - ``TOKENJAM_CLOUD_ENDPOINT`` (default: the hosted Cloud API)
-      - ``TOKENJAM_ORG_ID``   (required — your org id from Cloud → Settings)
-      - ``TOKENJAM_INGEST_KEY`` (required — your ingest key from Cloud → Settings)
-
-    ``agent_name`` becomes the OTel ``service.name`` and is the agent's identity
-    in TokenJam Cloud.
+    ``agent_name`` becomes the OTel ``service.name``.
     """
-    endpoint = os.environ.get(
-        "TOKENJAM_CLOUD_ENDPOINT", "https://tokenjam-cloud-api.onrender.com"
-    )
-    org = os.environ["TOKENJAM_ORG_ID"]
-    key = os.environ["TOKENJAM_INGEST_KEY"]
-
-    # Primary form: pass exporter config as kwargs. Supported by the pinned
-    # traceloop-sdk (>=0.40, verified on 0.62.x). If you pin an older SDK that
-    # does NOT accept `api_endpoint=`/`headers=`, use the env-based fallback
-    # documented in the README (OTEL_EXPORTER_OTLP_ENDPOINT /
-    # OTEL_EXPORTER_OTLP_HEADERS) and drop those two kwargs here.
+    endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
+    if not endpoint:
+        raise RuntimeError(
+            "Set OTEL_EXPORTER_OTLP_ENDPOINT to your OTLP backend "
+            "(see .env.example) before initialising telemetry."
+        )
     Traceloop.init(
         app_name=agent_name,
         api_endpoint=endpoint,  # OTLP/HTTP exporter POSTs to <endpoint>/v1/traces
-        headers={"X-TokenJam-Org": org, "Authorization": f"Bearer {key}"},
-        resource_attributes={"service.name": agent_name},  # agent identity in Cloud
+        headers=_parse_otlp_headers(os.environ.get("OTEL_EXPORTER_OTLP_HEADERS")),
+        resource_attributes={"service.name": agent_name},  # agent identity
         disable_batch=False,
     )
