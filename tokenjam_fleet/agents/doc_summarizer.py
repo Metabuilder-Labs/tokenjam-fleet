@@ -1,10 +1,10 @@
-"""doc_summarizer — Ops dept — trips CACHE / REUSE.
+"""doc_summarizer — Ops dept — exercises a CACHE / REUSE pattern.
 
 Summarizes a batch of docs one at a time, re-sending the SAME long system prompt
 (a detailed style + policy preamble) on every call. Because that large prefix is
-identical across calls, TokenJam's ``cache`` analyzer flags it as
-cache-recoverable (a stable prefix that could ride Anthropic prompt caching), and
-``reuse`` flags the repeated preamble.
+identical across calls, a cost tool flags it as a caching / reuse opportunity — a
+stable prefix that could ride prompt caching, plus a repeated preamble worth
+factoring out.
 
 Honesty note: figures are "estimated recoverable", never "guaranteed savings".
 

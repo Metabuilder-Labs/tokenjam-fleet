@@ -1,44 +1,47 @@
 # tokenjam-fleet
 
-A small fleet of **runnable example agents** that stream `gen_ai.*` OpenTelemetry
-to **TokenJam Cloud** (the hosted cost dashboard; the open-source tool is
-[TokenJam](https://github.com/Metabuilder-Labs/tokenjam)). Point Cloud at this
-fleet and you'll see per-department and per-provider spend — and each agent
-deliberately trips a different TokenJam analyzer.
+A small fleet of **runnable example LLM agents**, each instrumented with
+OpenTelemetry. They emit standard `gen_ai.*` spans (token usage, model, cost) via
+[OpenLLMetry](https://github.com/traceloop/openllmetry) and export them over OTLP
+to **whatever observability backend you point them at**.
 
-This is **illustrative example code** built against a made-up company, *Acme
-Robotics*. It is not a real workload and contains no real business data.
+Each agent deliberately exercises a different **LLM-cost anti-pattern** — an
+oversized model for a trivial task, an identical long prompt prefix re-sent on
+every call, a fixed tool/arg shape repeated per item — so once the telemetry
+lands you can watch a cost tool light up on real (if synthetic) usage.
 
-The reusable piece is [`tokenjam_fleet/otel.py`](tokenjam_fleet/otel.py) — the
-one-call bootstrap that does the instrumentation. Those are **the same few lines
-you drop into your own agent** to onboard.
+Illustrative example code only: a made-up company, *Acme Robotics*, and no real
+business data.
+
+The reusable piece is [`tokenjam_fleet/otel.py`](tokenjam_fleet/otel.py) — a
+one-call OpenTelemetry bootstrap you can drop into your own agent.
 
 ---
 
-## Quick start (onboarding)
+## Quick start
 
 ### 1. Install
 
 ```bash
-pip install -r requirements.txt
-# or, for an editable install of the package:
-pip install -e .
+pip install -r requirements.txt   # or: pip install -e .
 ```
 
-### 2. Configure
-
-Copy the example env file and fill it in:
+### 2. Point it at an OTLP backend
 
 ```bash
 cp .env.example .env
 ```
 
-Then edit `.env`:
+Set the standard OTLP exporter variables — any OTLP-compatible backend works (a
+local OpenTelemetry Collector, a hosted platform, etc.):
 
-- `TOKENJAM_ORG_ID` and `TOKENJAM_INGEST_KEY` — copy both from **TokenJam Cloud →
-  Settings**.
-- `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` — your provider keys.
-- `TOKENJAM_CLOUD_ENDPOINT` — leave blank to use the hosted default.
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=<your OTLP endpoint>
+OTEL_EXPORTER_OTLP_HEADERS=<header auth, if your backend needs it>
+```
+
+`.env.example` includes one worked configuration you can uncomment. Also set
+`ANTHROPIC_API_KEY` / `OPENAI_API_KEY` for the agents.
 
 ### 3. Run an agent
 
@@ -46,43 +49,35 @@ Then edit `.env`:
 python -m tokenjam_fleet.agents.content_writer
 ```
 
-### 4. See it in Cloud
+Each agent registers its `service.name` (e.g. `content_writer`) — that's how it
+shows up in your backend, where you can group and attribute it however that tool
+allows.
 
-Open **TokenJam Cloud**. The agent shows up under its `service.name`
-(`content_writer`) in the **Unassigned** queue — assign it a department and its
-spend rolls up there.
-
-That's the whole onboarding loop. To instrument your *own* agent, copy the
-two-import bootstrap:
+To instrument your own agent, it's two lines:
 
 ```python
-from tokenjam_fleet.otel import init_telemetry  # or paste otel.py into your app
+from tokenjam_fleet.otel import init_telemetry   # or paste otel.py into your app
 
-init_telemetry("my_agent")   # everything after this emits gen_ai.* to Cloud
+init_telemetry("my_agent")   # everything after this emits gen_ai.* over OTLP
 ```
 
-Under the hood the bootstrap installs [OpenLLMetry
-(Traceloop)](https://github.com/traceloop/openllmetry), which patches the
-Anthropic / OpenAI SDKs to emit OTel GenAI-semconv spans, and points the OTLP/HTTP
-exporter at `<endpoint>/v1/traces` with the two ingest headers
-(`X-TokenJam-Org` + `Authorization: Bearer <ingest key>`). No Traceloop SaaS key
-is needed — the endpoint override routes OTLP to TokenJam Cloud.
+Under the hood the bootstrap installs OpenLLMetry (which patches the Anthropic /
+OpenAI SDKs to emit OTel GenAI-semconv spans) and points the OTLP/HTTP exporter
+at your configured endpoint.
 
 ---
 
 ## The fleet
 
-Four agents, four departments, four analyzers. All run on **cheap models** on
-purpose — cheap is the point.
+Four agents on **cheap models** (cheap is the point), each exercising a distinct
+cost anti-pattern:
 
-| Agent | Dept | Model | Trips | Why |
-|---|---|---|---|---|
-| `content_writer` | Content | Anthropic Haiku | — (baseline) | Single-shot post writer; a healthy agent for contrast. |
-| `research_assistant` | Research | oversized frontier model | **downsize** | Trivial tool-calling task (OpenAI Agents SDK) run on an oversized model. |
-| `doc_summarizer` | Ops | Anthropic Haiku | **cache / reuse** | Re-sends one long, identical system prompt on every doc. |
-| `ticket_classifier` | Support | Anthropic Haiku | **script** | Same `(tool, arg-shape)` call once per ticket — a deterministic-script shape. |
-
-Run any of them the same way:
+| Agent | Task | Cost anti-pattern it exercises |
+|---|---|---|
+| `content_writer` | single-shot post writer | — (a healthy baseline for contrast) |
+| `research_assistant` | trivial tool-calling task (OpenAI Agents SDK) | runs on an **oversized model** — a candidate to downsize |
+| `doc_summarizer` | summarize a batch of docs | re-sends **one long identical prompt prefix** every call — a caching / reuse opportunity |
+| `ticket_classifier` | classify a batch of tickets | same **fixed `(tool, arg-shape)`** per item — a deterministic-script shape |
 
 ```bash
 python -m tokenjam_fleet.agents.research_assistant
@@ -90,36 +85,27 @@ python -m tokenjam_fleet.agents.doc_summarizer
 python -m tokenjam_fleet.agents.ticket_classifier
 ```
 
-Analyzer findings are framed as **estimated recoverable**, never *guaranteed
-savings* — `downsize` surfaces structural candidates to review, `script` reports a
-structural shape match, and so on. TokenJam never claims a cheaper model or a
-script "would have worked."
+These are *structural* patterns, not guarantees — an oversized model is a
+**candidate** to review, not proof a smaller one would have worked. A cost tool
+such as [TokenJam](https://github.com/Metabuilder-Labs/tokenjam) surfaces them as
+downsize / cache / reuse / script findings, framed as *estimated recoverable*.
 
 ---
 
-## Traceloop config form used
+## OTLP config
 
-This repo uses the **kwargs form** of `Traceloop.init(...)` — passing
-`api_endpoint=` and `headers=` directly — which the pinned `traceloop-sdk`
-(`>=0.40`, verified on `0.62.x`) supports.
-
-If you pin an **older** SDK that doesn't accept those kwargs, use the env-based
-fallback instead: set
-
-```bash
-OTEL_EXPORTER_OTLP_ENDPOINT=<endpoint>
-OTEL_EXPORTER_OTLP_HEADERS=X-TokenJam-Org=<org>,Authorization=Bearer <key>
-```
-
-and reduce the call to `Traceloop.init(app_name=..., resource_attributes=...)`.
-See the comment in [`tokenjam_fleet/otel.py`](tokenjam_fleet/otel.py).
+The bootstrap reads the standard OTLP exporter environment
+(`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`) and passes it to
+`Traceloop.init(...)`. No Traceloop SaaS key is required — the endpoint override
+routes OTLP to your own backend. Header auth (if any) goes in
+`OTEL_EXPORTER_OTLP_HEADERS` as comma-separated `key=value` pairs.
 
 ---
 
 ## Links
 
-- **TokenJam (OSS):** https://github.com/Metabuilder-Labs/tokenjam
 - **OpenLLMetry:** https://github.com/traceloop/openllmetry
+- **TokenJam** (open-source LLM cost tool): https://github.com/Metabuilder-Labs/tokenjam
 
 ## License
 
