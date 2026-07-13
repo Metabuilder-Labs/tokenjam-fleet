@@ -1,7 +1,8 @@
-"""tokenjam-fleet — a small fleet of runnable example agents that stream
-gen_ai.* OpenTelemetry to TokenJam Cloud.
+"""tokenjam-fleet — the Northwind AI demo fleet: runnable example agents that
+stream gen_ai.* OpenTelemetry over OTLP to any backend.
 
-This is illustrative example code, not a real business workload. See README.md.
+Northwind AI is a made-up company. This is illustrative example code, not a real
+business workload — no real data. See README.md.
 """
 
 __all__ = ["init_telemetry"]
