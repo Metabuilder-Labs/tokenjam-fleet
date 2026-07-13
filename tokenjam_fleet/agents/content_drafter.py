@@ -37,7 +37,7 @@ def run() -> None:
             max_tokens=200,
             messages=[{"role": "user", "content": prompt}],
         )
-        print(resp.content[0].text)
+        print(resp.content[0].text if resp.content else "")
 
 
 if __name__ == "__main__":

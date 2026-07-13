@@ -54,10 +54,13 @@ def _live_run() -> int:
         return 1
 
     ran = 0
+    skipped = 0
+    failed = []
     for agent in load_agents():
         key = _PROVIDER_KEY.get(agent.PROVIDER)
         if key and not os.environ.get(key):
             print(f"SKIP {agent.SERVICE_NAME}: {key} not set (provider {agent.PROVIDER}).")
+            skipped += 1
             continue
         print(f"\n=== {agent.SERVICE_NAME}  [{agent.DEPARTMENT}] ===")
         try:
@@ -65,9 +68,17 @@ def _live_run() -> int:
             ran += 1
         except Exception as exc:  # keep the fleet going if one agent fails
             print(f"ERROR {agent.SERVICE_NAME}: {exc}", file=sys.stderr)
+            failed.append(agent.SERVICE_NAME)
 
-    print(f"\nFleet run complete — {ran} agent(s) ran and emitted telemetry.")
-    return 0 if ran else 1
+    print(
+        f"\nFleet run complete — {ran} ran, {skipped} skipped (no key), "
+        f"{len(failed)} failed."
+    )
+    if failed:
+        print(f"Failed agents: {', '.join(failed)}", file=sys.stderr)
+    # Non-zero if any agent errored (a run masked by a green exit is useless in
+    # CI), or if nothing ran at all (every agent skipped / no keys).
+    return 1 if failed or ran == 0 else 0
 
 
 def main() -> int:

@@ -49,7 +49,7 @@ def run() -> None:
             messages=[{"role": "user", "content": prompt}],
         )
         print(f"=== {slug} ===")
-        print(resp.content[0].text)
+        print(resp.content[0].text if resp.content else "")
         print()
 
 

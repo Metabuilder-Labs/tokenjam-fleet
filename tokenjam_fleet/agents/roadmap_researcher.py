@@ -51,7 +51,9 @@ def run() -> None:
         tools=[search_kb],
     )
 
-    result = Runner.run_sync(agent, QUESTION)
+    # Source the prompt from build_prompts() like every other agent, so the two
+    # can't drift if build_prompts() is later extended.
+    result = Runner.run_sync(agent, build_prompts()[0])
     print(result.final_output)
 
 

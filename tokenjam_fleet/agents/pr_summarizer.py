@@ -36,7 +36,8 @@ def run() -> None:
             max_tokens=80,
             messages=[{"role": "user", "content": prompt}],
         )
-        print(f"{pr_id}: {resp.content[0].text.strip()}")
+        text = resp.content[0].text.strip() if resp.content else ""
+        print(f"{pr_id}: {text}")
 
 
 if __name__ == "__main__":
