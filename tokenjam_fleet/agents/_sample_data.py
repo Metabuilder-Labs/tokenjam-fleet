@@ -1,60 +1,107 @@
-"""Fake, illustrative data for the demo fleet.
+"""Fake, illustrative data for the Northwind AI demo fleet.
 
-All content here is invented for a made-up company, **Acme Robotics** (a
-fictional maker of warehouse robots). Nothing in this file is real business
-data — no real prospects, no real products, no real strategy.
+All content here is invented for a made-up company, **Northwind AI** (a
+fictional B2B software company running a fleet of internal LLM agents). Nothing
+in this file is real business data — no real customers, no real prospects, no
+real financials, no real strategy.
 """
 
-# --- content_writer: blog topics -------------------------------------------
+# --- Marketing / content-drafter: blog topics (clean baseline) -------------
 BLOG_TOPICS = [
-    "How Acme Robotics keeps warehouse floor robots charged during peak season",
-    "Three signs your fulfillment center is ready for autonomous pallet movers",
-    "A field guide to safe human-robot zones on the warehouse floor",
+    "How Northwind AI keeps its data pipelines healthy during a traffic spike",
+    "Three signs your team is ready to adopt automated release notes",
+    "A field guide to writing incident retros people actually read",
 ]
 
-# --- doc_summarizer: a batch of docs sharing ONE long system prompt --------
+# --- Marketing / seo-analyzer: pages to write meta descriptions for --------
+# The task needs a terse one-line answer; the agent is told to be verbose.
+SEO_PAGES = [
+    ("pricing", "Northwind AI pricing page: per-seat plans, usage add-ons, and a free tier."),
+    ("docs-quickstart", "Quickstart guide for connecting your first data source to Northwind AI."),
+    ("changelog", "Product changelog listing recent Northwind AI releases and fixes."),
+]
+
+# --- Finance / invoice-parser: invoices sharing ONE long system prompt -----
 # The point is that the same long instruction preamble is re-sent per call.
-DOCS = [
+INVOICES = [
     (
-        "onboarding-guide",
-        "Acme Robotics warehouse robots ship in a locked transit mode. On "
-        "arrival, scan the base QR code, pair the controller over Bluetooth, "
-        "and run the 90-second calibration walk before assigning any routes. "
-        "Robots refuse route assignment until calibration passes twice.",
+        "INV-1042",
+        "Vendor: Contoso Cloud Hosting. Period: March. Line items: compute "
+        "$1,240.00, storage $312.50, egress $88.20. Net 30. PO #NW-3391.",
     ),
     (
-        "maintenance-checklist",
-        "Weekly: inspect wheel treads for debris, verify LIDAR lens is clean, "
-        "confirm the emergency-stop bumper springs back. Monthly: recharge the "
-        "backup cell, update firmware over the depot Wi-Fi, and export the "
-        "fault log for the fleet dashboard.",
+        "INV-1043",
+        "Vendor: Fabrikam Analytics. Period: March. Line items: seat licenses "
+        "$2,000.00, onboarding $500.00. Net 15. PO #NW-3392.",
     ),
     (
-        "safety-policy",
-        "Humans always have right of way in shared aisles. Robots must slow to "
-        "0.3 m/s within two meters of a person and hold position if a person "
-        "is directly ahead. All incidents are logged and reviewed weekly by "
-        "the floor safety lead.",
+        "INV-1044",
+        "Vendor: Wingtip Design. Period: March. Line items: brand refresh "
+        "$4,800.00, icon set $600.00. Net 30. PO #NW-3393.",
     ),
 ]
 
-# --- ticket_classifier: support tickets, all classified via ONE call shape --
-TICKETS = [
-    "Robot A-14 stopped mid-aisle and won't accept new routes after a firmware update.",
-    "How do I add a second charging dock to the depot map?",
-    "The floor dashboard shows a fault log but the robot seems to run fine.",
-    "Requesting a refund — the pallet mover we ordered arrived with a cracked bumper.",
-    "Can Acme Robotics units run overnight without a human supervisor on site?",
+# --- Finance / expense-categorizer: expense lines classified per item ------
+EXPENSES = [
+    "Team lunch at a conference, 6 people, $214.00",
+    "Annual subscription to a monitoring SaaS, $1,188.00",
+    "Round-trip flight for a customer on-site, $612.40",
+    "Bulk order of laptop stands for the office, $340.00",
 ]
 
-TICKET_CATEGORIES = ["bug", "how-to", "billing", "safety", "other"]
+EXPENSE_CATEGORIES = ["travel", "meals", "software", "office", "other"]
 
-# --- research_assistant: a tiny local 'knowledge base' for its search tool --
+# --- Sales / lead-qualifier: leads scored via ONE call shape ---------------
+LEADS = [
+    "Series B fintech, 400 employees, evaluating three vendors, budget approved.",
+    "Solo founder kicking the tires, no budget yet, downloaded the free tier.",
+    "Enterprise retailer, 12,000 employees, RFP due next month, exec sponsor named.",
+    "Student on the free tier asking about a research discount.",
+    "Mid-market SaaS, 120 employees, trialing now, asked for a security review.",
+]
+
+LEAD_TIERS = ["hot", "warm", "cold", "disqualified"]
+
+# --- Sales / email-drafter: outreach emails re-deriving ONE skeleton -------
+# Each run re-plans the same 4-step outline from scratch instead of reusing it.
+PROSPECTS = [
+    ("Ada, VP Eng at Contoso", "slow, manual release notes"),
+    ("Grace, Head of Data at Fabrikam", "no visibility into pipeline cost"),
+    ("Alan, CTO at Wingtip", "on-call fatigue from noisy alerts"),
+]
+
+# --- Engineering / pr-summarizer: PR diffs to summarize (clean baseline) ---
+PULL_REQUESTS = [
+    (
+        "PR #812",
+        "Adds retry-with-backoff to the ingest client; caps at 3 attempts and "
+        "logs the final failure. Touches ingest/client.py and its unit tests.",
+    ),
+    (
+        "PR #813",
+        "Fixes a timezone bug in the daily rollup — dates were cast in local "
+        "time, causing off-by-one buckets near midnight UTC.",
+    ),
+]
+
+# --- Engineering / code-reviewer: snippets a subagent reviews --------------
+CODE_SNIPPETS = [
+    (
+        "utils/slugify.py",
+        "def slugify(s):\n    return s.strip().lower().replace(' ', '-')\n",
+    ),
+    (
+        "utils/pluralize.py",
+        "def pluralize(n, word):\n    return word if n == 1 else word + 's'\n",
+    ),
+]
+
+# --- Product / roadmap-researcher: a tiny local 'knowledge base' -----------
 KB = {
-    "battery": "Acme warehouse robots use a swappable 48V LiFePO4 cell rated for "
-    "8 hours of continuous route work; a hot-swap takes under a minute.",
-    "safety": "Acme robots cap speed at 0.3 m/s near people and yield right of "
-    "way to humans in all shared aisles.",
-    "calibration": "New robots run a 90-second calibration walk and must pass it "
-    "twice before accepting any route assignment.",
+    "retention": "Northwind AI stores raw telemetry for 30 days and rollups for "
+    "13 months on the standard plan.",
+    "regions": "Northwind AI runs in three regions today: us-east, eu-west, and "
+    "ap-south; data stays in its region of ingest.",
+    "sla": "The standard plan targets 99.9% monthly uptime; enterprise adds a "
+    "99.95% target with a credit schedule.",
 }

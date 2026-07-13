@@ -1,17 +1,20 @@
 # tokenjam-fleet
 
-A small fleet of **runnable example LLM agents**, each instrumented with
-OpenTelemetry. They emit standard `gen_ai.*` spans (token usage, model, cost) via
-[OpenLLMetry](https://github.com/traceloop/openllmetry) and export them over OTLP
-to **whatever observability backend you point them at**.
+A believable **company fleet of runnable example LLM agents**, each instrumented
+with OpenTelemetry. They emit standard `gen_ai.*` spans (token usage, model, cost)
+via [OpenLLMetry](https://github.com/traceloop/openllmetry) and export them over
+OTLP to **whatever observability backend you point them at**.
 
-Each agent deliberately exercises a different **LLM-cost anti-pattern** — an
-oversized model for a trivial task, an identical long prompt prefix re-sent on
-every call, a fixed tool/arg shape repeated per item — so once the telemetry
-lands you can watch a cost tool light up on real (if synthetic) usage.
+The fleet belongs to a made-up company, **Northwind AI**, organized by
+**department** (Engineering, Marketing, Sales, Finance, Product). Every agent
+deliberately exercises one **LLM-cost anti-pattern** — an oversized model for a
+trivial task, a long identical prompt prefix re-sent every call, a bloated
+system prompt, verbose output for a terse task, and so on. Run the whole fleet
+once and watch a cost tool light up on all seven patterns at once.
 
-Illustrative example code only: a made-up company, *Acme Robotics*, and no real
-business data.
+> Illustrative example code only: a made-up company (**Northwind AI**) with no
+> real business data — no real customers, prospects, financials, or strategy. The
+> anti-patterns are clearly-labeled teaching examples ("this agent deliberately …").
 
 The reusable piece is [`tokenjam_fleet/otel.py`](tokenjam_fleet/otel.py) — a
 one-call OpenTelemetry bootstrap you can drop into your own agent.
@@ -23,7 +26,7 @@ one-call OpenTelemetry bootstrap you can drop into your own agent.
 ### 1. Install
 
 ```bash
-pip install -r requirements.txt   # or: pip install -e .
+pip install -e .        # or: pip install -r requirements.txt
 ```
 
 ### 2. Point it at an OTLP backend
@@ -40,55 +43,75 @@ OTEL_EXPORTER_OTLP_ENDPOINT=<your OTLP endpoint>
 OTEL_EXPORTER_OTLP_HEADERS=<header auth, if your backend needs it>
 ```
 
-`.env.example` includes one worked configuration you can uncomment. Also set
-`ANTHROPIC_API_KEY` / `OPENAI_API_KEY` for the agents.
+Also set `ANTHROPIC_API_KEY` and/or `OPENAI_API_KEY` for the agents (an agent
+whose key is missing is skipped, not fatal).
 
-### 3. Run an agent
+### 3. Run the whole fleet once
 
 ```bash
-python -m tokenjam_fleet.agents.content_writer
+python -m tokenjam_fleet
 ```
 
-Each agent registers its `service.name` (e.g. `content_writer`) — that's how it
-shows up in your backend, where you can group and attribute it however that tool
-allows.
+This drives every agent once so telemetry populates immediately. Prefer to
+validate without spending tokens? Build every prompt and emit nothing:
 
-To instrument your own agent, it's two lines:
-
-```python
-from tokenjam_fleet.otel import init_telemetry   # or paste otel.py into your app
-
-init_telemetry("my_agent")   # everything after this emits gen_ai.* over OTLP
+```bash
+python -m tokenjam_fleet --dry-run   # no API calls, no keys, no backend needed
 ```
 
-Under the hood the bootstrap installs OpenLLMetry (which patches the Anthropic /
-OpenAI SDKs to emit OTel GenAI-semconv spans) and points the OTLP/HTTP exporter
-at your configured endpoint.
+Or run a single agent:
+
+```bash
+python -m tokenjam_fleet.agents.invoice_parser
+```
 
 ---
 
 ## The fleet
 
-Four agents on **cheap models** (cheap is the point), each exercising a distinct
-cost anti-pattern:
+Nine agents across five departments. Each agent sets its identity as the OTel
+**`service.name`** and its department as **`service.namespace`** (an OTel
+resource attribute), so any backend can group the fleet by team. Grouping keys on
+`service.namespace`.
 
-| Agent | Task | Cost anti-pattern it exercises |
-|---|---|---|
-| `content_writer` | single-shot post writer | — (a healthy baseline for contrast) |
-| `research_assistant` | trivial tool-calling task (OpenAI Agents SDK) | runs on an **oversized model** — a candidate to downsize |
-| `doc_summarizer` | summarize a batch of docs | re-sends **one long identical prompt prefix** every call — a caching / reuse opportunity |
-| `ticket_classifier` | classify a batch of tickets | same **fixed `(tool, arg-shape)`** per item — a deterministic-script shape |
+| Department | Agent | Task | Anti-pattern it exercises | Analyzer it lights up |
+|---|---|---|---|---|
+| Engineering | `pr-summarizer` | one-line PR summaries | — (clean baseline) | — |
+| Engineering | `code-reviewer` | review tiny snippets | spawns a **sub-agent on an oversized model** for light work | **subagent** |
+| Marketing | `content-drafter` | short blog intro | — (clean baseline) | — |
+| Marketing | `seo-analyzer` | write a meta description | **verbose output** for a task needing one terse line | **verbosity** |
+| Sales | `lead-qualifier` | score inbound leads | same **fixed `(tool, arg-shape)`** per lead | **script** |
+| Sales | `email-drafter` | draft cold emails | **re-derives the same plan skeleton** every run | **reuse** |
+| Finance | `invoice-parser` | extract invoice fields | re-sends a **long identical prefix** every call, no `cache_control` | **cache** |
+| Finance | `expense-categorizer` | categorize expenses | **bloated system prompt** full of low-signal text | **trim** |
+| Product | `roadmap-researcher` | trivial KB lookup (OpenAI Agents SDK) | runs on an **oversized model** for a tiny task | **downsize** |
 
-```bash
-python -m tokenjam_fleet.agents.research_assistant
-python -m tokenjam_fleet.agents.doc_summarizer
-python -m tokenjam_fleet.agents.ticket_classifier
-```
+Seven anti-patterns, two clean baselines for contrast.
 
 These are *structural* patterns, not guarantees — an oversized model is a
 **candidate** to review, not proof a smaller one would have worked. A cost tool
 such as [TokenJam](https://github.com/Metabuilder-Labs/tokenjam) surfaces them as
-downsize / cache / reuse / script findings, framed as *estimated recoverable*.
+downsize / cache / script / trim / reuse / subagent / verbosity findings, framed as
+*estimated recoverable*, never guaranteed savings.
+
+---
+
+## Instrument your own agent
+
+Two lines:
+
+```python
+from tokenjam_fleet.otel import init_telemetry   # or paste otel.py into your app
+
+init_telemetry("my_agent", department="engineering")
+# everything after this emits gen_ai.* over OTLP
+```
+
+`init_telemetry(agent_name, department)` sets `service.name` (the agent's
+identity) and `service.namespace` (the owning team). Under the hood the bootstrap
+installs OpenLLMetry — which patches the Anthropic / OpenAI SDKs to emit OTel
+GenAI-semconv spans — and points the OTLP/HTTP exporter at your configured
+endpoint.
 
 ---
 
@@ -99,6 +122,19 @@ The bootstrap reads the standard OTLP exporter environment
 `Traceloop.init(...)`. No Traceloop SaaS key is required — the endpoint override
 routes OTLP to your own backend. Header auth (if any) goes in
 `OTEL_EXPORTER_OTLP_HEADERS` as comma-separated `key=value` pairs.
+
+### Point it at TokenJam Cloud
+
+Set the endpoint to your Cloud ingest URL and the auth headers to your org +
+ingest key (see `.env.example` for a worked example):
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=<your TokenJam Cloud ingest URL>
+OTEL_EXPORTER_OTLP_HEADERS=X-TokenJam-Org=<your-org-id>,Authorization=Bearer <your-ingest-key>
+```
+
+Then `python -m tokenjam_fleet` — the fleet shows up grouped by department, with a
+finding on each anti-pattern agent.
 
 ---
 

@@ -12,7 +12,8 @@ environment:
 
 Any OTLP-compatible backend works; ``.env.example`` includes one worked
 configuration. ``agent_name`` becomes the OTel ``service.name`` — the agent's
-identity in your backend.
+identity in your backend — and ``department`` becomes ``service.namespace``, so a
+backend can group agents by the team that owns them.
 
 No Traceloop SaaS key is needed: overriding the endpoint routes OTLP to your own
 backend rather than Traceloop's.
@@ -32,10 +33,13 @@ def _parse_otlp_headers(raw: str | None) -> dict[str, str] | None:
     return headers or None
 
 
-def init_telemetry(agent_name: str) -> None:
+def init_telemetry(agent_name: str, department: str | None = None) -> None:
     """Initialise telemetry for a single agent, exporting to your OTLP backend.
 
-    ``agent_name`` becomes the OTel ``service.name``.
+    ``agent_name`` becomes the OTel ``service.name`` (the agent's identity).
+    ``department``, when given, becomes the OTel ``service.namespace`` resource
+    attribute — a standard grouping key, so a backend can roll the fleet up by
+    the team that owns each agent (Engineering, Marketing, Sales, ...).
     """
     endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
     if not endpoint:
@@ -43,10 +47,13 @@ def init_telemetry(agent_name: str) -> None:
             "Set OTEL_EXPORTER_OTLP_ENDPOINT to your OTLP backend "
             "(see .env.example) before initialising telemetry."
         )
+    resource_attributes: dict[str, str] = {"service.name": agent_name}
+    if department:
+        resource_attributes["service.namespace"] = department  # department grouping
     Traceloop.init(
         app_name=agent_name,
         api_endpoint=endpoint,  # OTLP/HTTP exporter POSTs to <endpoint>/v1/traces
         headers=_parse_otlp_headers(os.environ.get("OTEL_EXPORTER_OTLP_HEADERS")),
-        resource_attributes={"service.name": agent_name},  # agent identity
+        resource_attributes=resource_attributes,
         disable_batch=False,
     )
