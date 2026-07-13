@@ -6,11 +6,13 @@ via [OpenLLMetry](https://github.com/traceloop/openllmetry) and export them over
 OTLP to **whatever observability backend you point them at**.
 
 The fleet belongs to a made-up company, **Northwind AI**, organized by
-**department** (Engineering, Marketing, Sales, Finance, Product). Every agent
-deliberately exercises one **LLM-cost anti-pattern** — an oversized model for a
-trivial task, a long identical prompt prefix re-sent every call, a bloated
-system prompt, verbose output for a terse task, and so on. Run the whole fleet
-once and watch a cost tool light up on all seven patterns at once.
+**department** (Engineering, Marketing, Sales, Finance, Product, HR). Seven of
+its agents each deliberately exercise one **LLM-cost anti-pattern** — an oversized
+model for a trivial task, a long identical prompt prefix re-sent every call, a
+bloated system prompt, verbose output for a terse task, and so on — while the rest
+are healthy clean baselines, so the fleet looks like a real company: mostly
+well-behaved, with a few agents worth optimizing. Run the whole fleet once and
+watch a cost tool light up on all seven patterns at once.
 
 > Illustrative example code only: a made-up company (**Northwind AI**) with no
 > real business data — no real customers, prospects, financials, or strategy. The
@@ -69,7 +71,7 @@ python -m tokenjam_fleet.agents.invoice_parser
 
 ## The fleet
 
-Nine agents across five departments. Each agent sets its identity as the OTel
+Seventeen agents across six departments. Each agent sets its identity as the OTel
 **`service.name`** and its department as **`service.namespace`** (an OTel
 resource attribute), so any backend can group the fleet by team. Grouping keys on
 `service.namespace`.
@@ -78,15 +80,24 @@ resource attribute), so any backend can group the fleet by team. Grouping keys o
 |---|---|---|---|---|
 | Engineering | `pr-summarizer` | one-line PR summaries | — (clean baseline) | — |
 | Engineering | `code-reviewer` | review tiny snippets | spawns a **sub-agent on an oversized model** for light work | **subagent** |
+| Engineering | `ci-triage-bot` | one-line CI-failure cause | — (clean baseline) | — |
+| Engineering | `test-generator` | one unit test for a small function | — (clean baseline) | — |
 | Marketing | `content-drafter` | short blog intro | — (clean baseline) | — |
 | Marketing | `seo-analyzer` | write a meta description | **verbose output** for a task needing one terse line | **verbosity** |
+| Marketing | `campaign-copy` | one short ad headline | — (clean baseline) | — |
 | Sales | `lead-qualifier` | score inbound leads | same **fixed `(tool, arg-shape)`** per lead | **script** |
 | Sales | `email-drafter` | draft cold emails | **re-derives the same plan skeleton** every run | **reuse** |
+| Sales | `deal-summarizer` | two-sentence deal status | — (clean baseline) | — |
 | Finance | `invoice-parser` | extract invoice fields | re-sends a **long identical prefix** every call, no `cache_control` | **cache** |
 | Finance | `expense-categorizer` | categorize expenses | **bloated system prompt** full of low-signal text | **trim** |
-| Product | `roadmap-researcher` | trivial KB lookup (OpenAI Agents SDK) | runs on an **oversized model** for a tiny task | **downsize** |
+| Product | `roadmap-assistant` | trivial KB lookup (OpenAI Agents SDK) | runs on an **oversized model** for a tiny task | **downsize** |
+| Product | `spec-writer` | feature idea → 3-bullet spec | — (clean baseline) | — |
+| HR | `resume-screener` | score a resume against a role | — (clean baseline) | — |
+| HR | `policy-qa-bot` | answer a short HR-policy question | — (clean baseline) | — |
+| HR | `onboarding-assistant` | a new-hire day-1 checklist item | — (clean baseline) | — |
 
-Seven anti-patterns, two clean baselines for contrast.
+Seven anti-patterns; the other ten agents are clean baselines for contrast — a
+believable company is mostly well-behaved agents with a few worth optimizing.
 
 These are *structural* patterns, not guarantees — an oversized model is a
 **candidate** to review, not proof a smaller one would have worked. A cost tool

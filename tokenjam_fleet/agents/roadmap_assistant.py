@@ -1,4 +1,4 @@
-"""roadmap-researcher — Product dept — exercises a DOWNSIZE pattern.
+"""roadmap-assistant — Product dept — exercises a DOWNSIZE pattern.
 
 A tool-calling agent (OpenAI Agents SDK) with a trivial local "search" tool over
 a tiny fake knowledge base. It deliberately runs on an oversized frontier model
@@ -8,12 +8,12 @@ so a cost tool flags it as a candidate for a cheaper model.
 Honesty note: this is a *structural* candidate only — an estimate to review,
 never a claim that a cheaper model "would have worked".
 
-Run:  python -m tokenjam_fleet.agents.roadmap_researcher
+Run:  python -m tokenjam_fleet.agents.roadmap_assistant
 """
 from tokenjam_fleet import init_telemetry
 from tokenjam_fleet.agents._sample_data import KB
 
-SERVICE_NAME = "roadmap-researcher"
+SERVICE_NAME = "roadmap-assistant"
 DEPARTMENT = "product"
 PROVIDER = "openai"
 

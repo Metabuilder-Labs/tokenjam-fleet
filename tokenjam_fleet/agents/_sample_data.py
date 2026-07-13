@@ -96,7 +96,7 @@ CODE_SNIPPETS = [
     ),
 ]
 
-# --- Product / roadmap-researcher: a tiny local 'knowledge base' -----------
+# --- Product / roadmap-assistant: a tiny local 'knowledge base' ------------
 KB = {
     "retention": "Northwind AI stores raw telemetry for 30 days and rollups for "
     "13 months on the standard plan.",
@@ -105,3 +105,51 @@ KB = {
     "sla": "The standard plan targets 99.9% monthly uptime; enterprise adds a "
     "99.95% target with a credit schedule.",
 }
+
+# === Clean-baseline sample data for the newer agents =======================
+# Small, fictional inputs for the healthy agents added to mirror the Cloud demo.
+# None of these trip an analyzer: cheap model, short prompt, short answer.
+
+# --- Engineering / ci-triage-bot: a CI failure log to summarize ------------
+CI_FAILURE_LOG = (
+    "FAILED tests/ingest/test_client.py::test_retry_backoff - "
+    "ConnectionError: max retries (3) exceeded connecting to localhost:7391. "
+    "Last attempt timed out after 2.0s. 1 failed, 214 passed in 41.2s."
+)
+
+# --- Engineering / test-generator: a small function to write one test for --
+FUNCTION_UNDER_TEST = (
+    "def clamp(value, low, high):\n"
+    "    return max(low, min(value, high))\n"
+)
+
+# --- Marketing / campaign-copy: a product angle to write a headline for ----
+CAMPAIGN_BRIEF = (
+    "New feature: Northwind AI now auto-groups agents by department so teams "
+    "can see spend per team at a glance. Audience: engineering leaders."
+)
+
+# --- Sales / deal-summarizer: a deal's raw status notes to summarize -------
+DEAL_NOTES = (
+    "Acme Robotics — mid-market, 300 seats. Trial ends Friday; champion is the "
+    "VP Eng, blocker is a pending security review. Verbal budget approved."
+)
+
+# --- Product / spec-writer: a feature idea to turn into a 3-bullet spec -----
+FEATURE_IDEA = (
+    "Let users pin a saved cost view to their dashboard home so they don't "
+    "re-apply the same department + window filters every visit."
+)
+
+# --- HR / resume-screener: a resume snippet + role to score against --------
+RESUME_SNIPPET = (
+    "5 years backend Python, led a 4-person data platform team, shipped an "
+    "OTel-based telemetry pipeline. Some Kubernetes, no prior LLM work."
+)
+RESUME_ROLE = "Senior Backend Engineer (data/telemetry)"
+
+# --- HR / policy-qa-bot: a short HR-policy question ------------------------
+POLICY_QUESTION = "How many days of paid time off do full-time employees accrue per year?"
+
+# --- HR / onboarding-assistant: a new-hire role to produce a day-1 item ----
+NEW_HIRE_ROLE = "Software Engineer, Platform team"
